@@ -150,6 +150,13 @@
 
   .empty{color:#6b74a0;text-align:center;padding:30px}
 
+  /* ---- tiktok cells ---- */
+  .tt-id{cursor:pointer;user-select:none;display:flex;align-items:center;gap:9px;font-weight:700;color:var(--cyan);transition:.15s}
+  .tt-id:hover{text-shadow:0 0 14px rgba(0,242,234,.6);color:#8ffff9}
+  .tt-id:hover .tt-ava{box-shadow:0 0 14px rgba(0,242,234,.6)}
+  .tt-ava{width:34px;height:34px;border-radius:50%;object-fit:cover;border:1px solid var(--line);flex:none}
+  .tt-uid{color:#6b74a0;font-weight:500;font-family:ui-monospace,Consolas,monospace}
+
   .spin{width:18px;height:18px;border:2.5px solid rgba(0,242,234,.25);border-top-color:var(--cyan);border-radius:50%;animation:sp .7s linear infinite;display:inline-block;vertical-align:middle}
   @keyframes sp{to{transform:rotate(360deg)}}
 
@@ -188,15 +195,20 @@
 
 <div class="wrap">
 
+  <div class="tabs" style="max-width:440px">
+    <div class="tab active" data-tab="hotmail" onclick="switchTab('hotmail')">Đọc Hotmail</div>
+    <div class="tab" data-tab="tiktok" onclick="switchTab('tiktok')">Check TikTok</div>
+  </div>
+
   <!-- ===================== HOTMAIL ===================== -->
   <div id="panel-hotmail">
     <div class="card">
       <div class="card-head">📧 Đọc Hotmail</div>
       <div class="card-body">
-        <p class="lead"><b>Đọc Hotmail</b> miễn phí, nhanh chóng. Công cụ đọc mail Hotmail/Outlook/Gmail tự động lấy mã xác minh, hỗ trợ Oauth2 Imap/Pop3 và Graph API.</p>
+        <p class="lead"><b>Đọc Hotmail</b> miễn phí, nhanh chóng. Công cụ đọc mail Hotmail/Outlook/Gmail tự động lấy mã xác minh, hỗ trợ Oauth2 Imap/Pop3 và Graph API. <b style="color:var(--lime)">🧠 Lọc thông minh:</b> dán dòng <i>thừa tham số</i> (client_secret, mail khôi phục, token phụ…) vẫn tự tách đúng <code>email | password | refresh_token | client_id</code>.</p>
 
-        <div class="field-label">☰ Danh sách tài khoản (mỗi tài khoản trên 1 dòng)</div>
-        <textarea id="accounts" placeholder="email|password|refresh_token|client_id&#10;email|password|refresh_token|client_id" oninput="updateCount()"></textarea>
+        <div class="field-label">☰ Danh sách tài khoản (mỗi tài khoản trên 1 dòng — thừa tham số vẫn OK)</div>
+        <textarea id="accounts" placeholder="email|password|refresh_token|client_id&#10;email|password|refresh_token|client_id|client_secret|recovery@mail.com (vẫn nhận)" oninput="updateCount()"></textarea>
 
         <!-- proxy -->
         <div class="proxybox" id="pbox-h">
@@ -230,6 +242,43 @@
     </div>
   </div>
 
+  <!-- ===================== CHECK TIKTOK ===================== -->
+  <div id="panel-tiktok" class="hidden">
+    <div class="card">
+      <div class="card-head">🎵 Check TikTok — Full thông số</div>
+      <div class="card-body">
+        <p class="lead">Kiểm tra <b>full thông số</b> tài khoản TikTok: nickname, followers, following, tim, video, verified, private, vùng… Nhập <b>username</b> (có/không có @, hoặc link kênh), mỗi dòng 1 tài khoản. Dòng combo đầy đủ cũng được — tool tự tách username. <b style="color:var(--cyan)">Mẹo:</b> nhấp đúp vào ID/username trong bảng để mở kênh.</p>
+
+        <div class="field-label">☰ Danh sách tài khoản / username (mỗi dòng 1)</div>
+        <textarea id="ttAccounts" placeholder="username1&#10;@username2&#10;https://www.tiktok.com/@username3&#10;user|pass|email|... (tự tách username)" oninput="updateTtCount()"></textarea>
+
+        <!-- proxy -->
+        <div class="proxybox" id="pbox-t">
+          <div class="ph" onclick="togProxy('t')">
+            <span>🛡️</span><b>Proxy</b><span class="hint" style="margin:0">— host:port:username:password (giúp tránh bị TikTok chặn IP)</span>
+            <div class="sw"><div class="switch" id="psw-t"><i></i></div></div>
+          </div>
+          <div class="pc">
+            <input class="inp" id="proxy-t" placeholder="host:port:username:password  (hoặc host:port)">
+            <input class="inp" id="proxyType-t" placeholder="http / socks5" value="http" style="margin-top:10px">
+          </div>
+        </div>
+
+        <div class="pills">
+          <div class="pill pill-count">🎵 Số tài khoản: <span id="ttCount">0</span></div>
+          <div class="pill pill-proxy off" id="proxyBadgeT">🛡️ Proxy: Tắt</div>
+        </div>
+
+        <button class="btn-check" id="btnTt" onclick="checkTiktok()">🎵 <span id="btnTtTxt">Kiểm tra TikTok</span></button>
+      </div>
+    </div>
+
+    <div class="card" id="ttResultCard" style="display:none">
+      <div class="card-head">☰ Kết quả — nhấp đúp ID để mở kênh</div>
+      <div class="card-body" style="padding:0"><div id="ttResults"></div></div>
+    </div>
+  </div>
+
 </div>
 
 <!-- modal -->
@@ -253,11 +302,9 @@ function togProxy(k){
   PROXY[k]=!PROXY[k];
   document.getElementById("pbox-"+k).classList.toggle("open",PROXY[k]);
   document.getElementById("psw-"+k).classList.toggle("on",PROXY[k]);
-  if(k==="h"){
-    const b=document.getElementById("proxyBadge");
-    b.classList.toggle("off",!PROXY.h);
-    b.textContent = PROXY.h ? "🛡️ Proxy: Bật" : "🛡️ Proxy: Tắt";
-  }
+  const badgeId = k==="h" ? "proxyBadge" : "proxyBadgeT";
+  const b=document.getElementById(badgeId);
+  if(b){ b.classList.toggle("off",!PROXY[k]); b.textContent = PROXY[k] ? "🛡️ Proxy: Bật" : "🛡️ Proxy: Tắt"; }
 }
 function getProxyH(){
   if(!PROXY.h) return null;
@@ -271,7 +318,9 @@ function getProxyH(){
 function getProxyT(){
   if(!PROXY.t) return null;
   const v=document.getElementById("proxy-t").value.trim();
-  return v||null;
+  const type=(document.getElementById("proxyType-t").value.trim())||"http";
+  if(!v) return null;
+  return {proxy:v, type};
 }
 
 /* ---------- mode cycling ---------- */
@@ -287,7 +336,7 @@ function cycleMode(){modeIdx=(modeIdx+1)%MODES.length;document.getElementById("m
 /* ---------- tabs ---------- */
 function switchTab(name){
   document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("active",t.dataset.tab===name));
-  ["hotmail","gmailedu","temp","tiktok"].forEach(p=>document.getElementById("panel-"+p).classList.toggle("hidden",p!==name));
+  ["hotmail","tiktok"].forEach(p=>document.getElementById("panel-"+p).classList.toggle("hidden",p!==name));
 }
 
 /* ---------- helpers ---------- */
@@ -370,52 +419,20 @@ function viewMsg(id){
 function closeModal(){document.getElementById("modalBg").classList.remove("show");}
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal();});
 
-/* ===================== GMAIL EDU ===================== */
-async function checkEdu(){
-  const lines=document.getElementById("eduAccounts").value.split("\n").map(s=>s.trim()).filter(Boolean);
-  if(!lines.length){toast("Nhập ít nhất 1 email");return;}
-  const btn=document.getElementById("btnEdu"),txt=document.getElementById("btnEduTxt");
-  btn.disabled=true;txt.innerHTML='<span class="spin"></span> Đang kiểm tra...';
-  document.getElementById("eduResultCard").style.display="block";
-  const box=document.getElementById("eduResults");box.innerHTML='<div class="empty"><span class="spin"></span></div>';
-  try{
-    const res=await postJSON("/api/get_messages",{mode:"emailfake",data:lines.join("\n")});
-    const arr=(res.json&&res.json.data)?res.json.data:[];
-    box.innerHTML=arr.length?arr.map((a,i)=>renderAccount(a,"e"+i,"emailfake")).join(""):'<div class="empty">Không có dữ liệu.</div>';
-  }catch(e){box.innerHTML='<div class="acct"><div class="acct-err">⚠ Lỗi: '+esc(e.message)+'</div></div>';}
-  finally{btn.disabled=false;txt.textContent="Kiểm tra hộp thư";}
+/* ===================== CHECK TIKTOK (full thông số) ===================== */
+function updateTtCount(){
+  const n=document.getElementById("ttAccounts").value.split("\n").map(s=>s.trim()).filter(Boolean).length;
+  document.getElementById("ttCount").textContent=n;
 }
+function fmt(n){
+  n=Number(n)||0;
+  if(n>=1e9) return (n/1e9).toFixed(1).replace(/\.0$/,'')+"B";
+  if(n>=1e6) return (n/1e6).toFixed(1).replace(/\.0$/,'')+"M";
+  if(n>=1e3) return (n/1e3).toFixed(1).replace(/\.0$/,'')+"K";
+  return String(n);
+}
+function openTT(user){ if(user) window.open("https://www.tiktok.com/@"+encodeURIComponent(user),"_blank","noopener"); }
 
-/* ===================== EMAIL TEMP ===================== */
-let TEMP_EMAIL="";
-async function createTemp(){
-  try{
-    const res=await postJSON("/api/temp-create",{});
-    if(res.json&&res.json.email){TEMP_EMAIL=res.json.email;document.getElementById("tempEmail").textContent=TEMP_EMAIL;toast("Đã tạo: "+TEMP_EMAIL);refreshTempInbox();}
-    else toast("Không tạo được email");
-  }catch(e){toast("Lỗi: "+e.message);}
-}
-async function refreshTempInbox(){
-  if(!TEMP_EMAIL){toast("Hãy tạo email trước");return;}
-  document.getElementById("tempResultCard").style.display="block";
-  const box=document.getElementById("tempResults");box.innerHTML='<div class="empty"><span class="spin"></span></div>';
-  try{
-    const res=await postJSON("/api/temp-inbox",{email:TEMP_EMAIL});
-    const msgs=(res.json&&res.json.messages)?res.json.messages:[];
-    box.innerHTML=renderAccount({email:TEMP_EMAIL,mailSource:"temp",messages:msgs.map(m=>({uid:m.uid,from:m.from,subject:m.subject,date:m.date,message:m.preview,code:m.code}))},"t","temp");
-  }catch(e){box.innerHTML='<div class="acct"><div class="acct-err">⚠ Lỗi: '+esc(e.message)+'</div></div>';}
-}
-async function waitOtp(){
-  if(!TEMP_EMAIL){toast("Hãy tạo email trước");return;}
-  const el=document.getElementById("tempOtp");el.innerHTML='<span class="spin"></span> Đang chờ OTP (tối đa 60s)...';
-  try{
-    const r=await fetch(API+"/api/temp-otp?email="+encodeURIComponent(TEMP_EMAIL));
-    const otp=(await r.text()).trim();
-    el.innerHTML=otp?'OTP: <span class="code" style="font-size:22px">'+esc(otp)+'</span> <button class="copy" onclick="copyText(\''+esc(otp)+'\')">⧉</button>':'<span class="code-na">Chưa nhận được OTP</span>';
-  }catch(e){el.innerHTML='<span class="acct-err">⚠ '+esc(e.message)+'</span>';}
-}
-
-/* ===================== TIKTOK ===================== */
 async function checkTiktok(){
   const lines=document.getElementById("ttAccounts").value.split("\n").map(s=>s.trim()).filter(Boolean);
   if(!lines.length){toast("Nhập ít nhất 1 tài khoản");return;}
@@ -423,26 +440,54 @@ async function checkTiktok(){
   btn.disabled=true;txt.innerHTML='<span class="spin"></span> Đang kiểm tra...';
   document.getElementById("ttResultCard").style.display="block";
   const box=document.getElementById("ttResults");
-  box.innerHTML='<div class="acct"><div class="tbl-wrap"><table><thead><tr><th>Tài khoản</th><th>Trạng thái</th><th>Ghi chú</th></tr></thead><tbody id="ttBody"></tbody></table></div></div>';
+  box.innerHTML='<div class="tbl-wrap"><table><thead><tr>'
+    +'<th>#</th><th>ID / Username</th><th>Nickname</th><th>Followers</th><th>Following</th><th>Tim</th><th>Video</th><th>Verified</th><th>Private</th><th>Vùng</th><th>Trạng thái</th>'
+    +'</tr></thead><tbody id="ttBody"></tbody></table></div>';
   const tb=document.getElementById("ttBody");
-  const proxyKey=getProxyT();
+  const px=getProxyT();
+
+  let i=0;
   for(const line of lines){
+    i++;
     const tr=document.createElement("tr");
-    tr.innerHTML='<td class="subj">'+esc(line)+'</td><td><span class="spin"></span></td><td></td>';
+    tr.innerHTML='<td>'+i+'</td><td class="subj" colspan="9"><span class="spin"></span> '+esc(line)+'</td><td><span class="badge badge-gray">…</span></td>';
     tb.appendChild(tr);
     try{
       const body={line};
-      if(proxyKey){body.useProxy=true;body.proxyKey=proxyKey;}
-      const res=await postJSON("/api/check-tiktok",body);
-      const j=res.json||{};const st=(j.status||"unknown").toLowerCase();
-      const badge=st==="live"?'<span class="badge badge-green">LIVE</span>':st==="die"?'<span class="badge badge-red">DIE</span>':'<span class="badge badge-gray">UNKNOWN</span>';
-      tr.children[1].innerHTML=badge;tr.children[2].textContent=j.message||"";
-    }catch(e){tr.children[1].innerHTML='<span class="badge badge-red">Lỗi</span>';tr.children[2].textContent=e.message;}
+      if(px){ body.useProxy=true; body.proxyKey=px.proxy; body.proxyType=px.type; }
+      const res=await postJSON("/api/tiktok-info",body);
+      const j=res.json||{};
+      const user=j.username||line;
+      const idCell='<td class="tt-id" title="Nhấp đúp để mở kênh" ondblclick="openTT(\''+esc(user)+'\')">'
+        + (j.avatar?'<img class="tt-ava" src="'+esc(j.avatar)+'" referrerpolicy="no-referrer" onerror="this.style.display=\'none\'">':'')
+        + '<span>@'+esc(user)+(j.id?'<br><small class="tt-uid">'+esc(j.id)+'</small>':'')+'</span></td>';
+      let statusBadge, cols;
+      if(j.found){
+        statusBadge='<span class="badge badge-green">LIVE</span>';
+        cols='<td class="from">'+esc(j.nickname||"")+'</td>'
+          +'<td><b>'+fmt(j.followers)+'</b></td>'
+          +'<td>'+fmt(j.following)+'</td>'
+          +'<td>'+fmt(j.likes)+'</td>'
+          +'<td>'+fmt(j.videos)+'</td>'
+          +'<td>'+(j.verified?'<span class="badge badge-green">✔</span>':'<span class="code-na">—</span>')+'</td>'
+          +'<td>'+(j.private?'<span class="badge badge-red">🔒</span>':'<span class="code-na">—</span>')+'</td>'
+          +'<td>'+esc(j.region||"—")+'</td>';
+      }else{
+        const st=(j.status||"unknown").toLowerCase();
+        statusBadge= st==="die" ? '<span class="badge badge-red">DIE</span>' : '<span class="badge badge-gray">'+(j.blocked?"BỊ CHẶN":"KHÔNG RÕ")+'</span>';
+        cols='<td class="from" colspan="7" style="color:#8a93c2">'+esc(j.note||j.error||"Không lấy được thông số")+'</td>';
+      }
+      tr.innerHTML='<td>'+i+'</td>'+idCell+cols+'<td>'+statusBadge+'</td>';
+    }catch(e){
+      tr.innerHTML='<td>'+i+'</td><td class="subj">'+esc(line)+'</td><td class="from" colspan="8">'+esc(e.message)+'</td><td><span class="badge badge-red">Lỗi</span></td>';
+    }
   }
-  btn.disabled=false;txt.textContent="Kiểm tra Live";
+  btn.disabled=false;txt.textContent="Kiểm tra TikTok";
+  toast("Xong "+lines.length+" tài khoản");
 }
 
 updateCount();
+updateTtCount();
 </script>
 </body>
 </html>

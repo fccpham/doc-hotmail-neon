@@ -32,7 +32,7 @@ function agentFor(proxyUrl) {
   return new HttpsProxyAgent(proxyUrl);
 }
 
-function forward({ targetUrl, method = 'GET', body = null, proxy = null, proxyType = 'http', timeout = 90000 }) {
+function forward({ targetUrl, method = 'GET', body = null, proxy = null, proxyType = 'http', timeout = 90000, headers: extraHeaders = null }) {
   return new Promise((resolve, reject) => {
     let u;
     try { u = new URL(targetUrl); } catch (e) { return reject(new Error('Bad target URL')); }
@@ -42,12 +42,12 @@ function forward({ targetUrl, method = 'GET', body = null, proxy = null, proxyTy
     try { agent = agentFor(buildProxyUrl(proxy, proxyType)); }
     catch (e) { return reject(new Error('Invalid proxy: ' + e.message)); }
 
-    const headers = {
+    const headers = Object.assign({
       'Accept': '*/*',
       'User-Agent': 'Mozilla/5.0 (compatible; MailReader/1.0)'
-    };
+    }, extraHeaders || {});
     if (payload) {
-      headers['Content-Type'] = 'application/json';
+      if (!headers['Content-Type']) headers['Content-Type'] = 'application/json';
       headers['Content-Length'] = Buffer.byteLength(payload);
     }
 
