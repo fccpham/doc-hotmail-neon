@@ -441,7 +441,7 @@ async function checkTiktok(){
   document.getElementById("ttResultCard").style.display="block";
   const box=document.getElementById("ttResults");
   box.innerHTML='<div class="tbl-wrap"><table><thead><tr>'
-    +'<th>#</th><th>ID / Username</th><th>Nickname</th><th>Followers</th><th>Following</th><th>Tim</th><th>Video</th><th>Verified</th><th>Private</th><th>Vùng</th><th>Trạng thái</th>'
+    +'<th>#</th><th>ID / Username</th><th>Nickname</th><th>Followers</th><th>Following</th><th>Tim</th><th>Video</th><th>Trạng thái</th>'
     +'</tr></thead><tbody id="ttBody"></tbody></table></div>';
   const tb=document.getElementById("ttBody");
   const px=getProxyT();
@@ -450,7 +450,7 @@ async function checkTiktok(){
   for(const line of lines){
     i++;
     const tr=document.createElement("tr");
-    tr.innerHTML='<td>'+i+'</td><td class="subj" colspan="9"><span class="spin"></span> '+esc(line)+'</td><td><span class="badge badge-gray">…</span></td>';
+    tr.innerHTML='<td>'+i+'</td><td class="subj" colspan="6"><span class="spin"></span> '+esc(line)+'</td><td><span class="badge badge-gray">…</span></td>';
     tb.appendChild(tr);
     try{
       const body={line};
@@ -468,18 +468,15 @@ async function checkTiktok(){
           +'<td><b>'+fmt(j.followers)+'</b></td>'
           +'<td>'+fmt(j.following)+'</td>'
           +'<td>'+fmt(j.likes)+'</td>'
-          +'<td>'+fmt(j.videos)+'</td>'
-          +'<td>'+(j.verified?'<span class="badge badge-green">✔</span>':'<span class="code-na">—</span>')+'</td>'
-          +'<td>'+(j.private?'<span class="badge badge-red">🔒</span>':'<span class="code-na">—</span>')+'</td>'
-          +'<td>'+esc(j.region||"—")+'</td>';
+          +'<td>'+fmt(j.videos)+'</td>';
       }else{
         const st=(j.status||"unknown").toLowerCase();
         statusBadge= st==="die" ? '<span class="badge badge-red">DIE</span>' : '<span class="badge badge-gray">'+(j.blocked?"BỊ CHẶN":"KHÔNG RÕ")+'</span>';
-        cols='<td class="from" colspan="7" style="color:#8a93c2">'+esc(j.note||j.error||"Không lấy được thông số")+'</td>';
+        cols='<td class="from" colspan="5" style="color:#8a93c2">'+esc(j.note||j.error||"Không lấy được thông số")+'</td>';
       }
       tr.innerHTML='<td>'+i+'</td>'+idCell+cols+'<td>'+statusBadge+'</td>';
     }catch(e){
-      tr.innerHTML='<td>'+i+'</td><td class="subj">'+esc(line)+'</td><td class="from" colspan="8">'+esc(e.message)+'</td><td><span class="badge badge-red">Lỗi</span></td>';
+      tr.innerHTML='<td>'+i+'</td><td class="subj">'+esc(line)+'</td><td class="from" colspan="5">'+esc(e.message)+'</td><td><span class="badge badge-red">Lỗi</span></td>';
     }
   }
   btn.disabled=false;txt.textContent="Kiểm tra TikTok";
