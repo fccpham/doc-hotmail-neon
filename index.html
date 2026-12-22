@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Đọc Hotmail — Neon</title>
+<style>
+  :root{
+    --cyan:#00f2ea; --pink:#ff2e7e; --purple:#b14dff; --lime:#5dff9d;
+    --bg0:#05060d; --bg1:#0b0d1a; --panel:rgba(18,20,38,.72);
+    --line:rgba(120,140,255,.18); --ink:#eaf0ff; --muted:#8a93c2;
+    --grad:linear-gradient(90deg,#00f2ea 0%,#b14dff 50%,#ff2e7e 100%);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%}
+  body{
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
+    color:var(--ink);font-size:15px;
+    background:
+      radial-gradient(900px 500px at 12% -5%,rgba(0,242,234,.14),transparent 60%),
+      radial-gradient(900px 500px at 92% 0%,rgba(255,46,126,.14),transparent 60%),
+      radial-gradient(1200px 700px at 50% 120%,rgba(177,77,255,.12),transparent 60%),
+      linear-gradient(180deg,var(--bg0),var(--bg1));
+    background-attachment:fixed;
+  }
+  ::selection{background:rgba(0,242,234,.3)}
+  code{font-family:ui-monospace,Consolas,monospace;color:var(--cyan);font-size:.9em}
+  .wrap{max-width:1860px;margin:0 auto;padding:0 18px 48px}
+
+  /* ---- grid glow backdrop ---- */
+  body::before{
+    content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+    background-image:linear-gradient(rgba(120,140,255,.05) 1px,transparent 1px),
+                     linear-gradient(90deg,rgba(120,140,255,.05) 1px,transparent 1px);
+    background-size:44px 44px;mask:radial-gradient(1200px 700px at 50% 20%,#000,transparent 85%);
+  }
+
+  /* ---- topbar ---- */
+  .topbar{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:16px 26px;margin-bottom:16px;
+    background:linear-gradient(180deg,rgba(13,15,30,.9),rgba(13,15,30,.5));
+    border-bottom:1px solid var(--line);backdrop-filter:blur(10px);
+  }
+  .brand{display:flex;align-items:center;gap:11px;font-weight:800;font-size:21px;letter-spacing:.5px;
+    background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 0 14px rgba(0,242,234,.4));}
+  .brand .ic{filter:drop-shadow(0 0 8px var(--cyan))}
+  .top-actions{display:flex;gap:10px}
+
+  .btn{border:1px solid var(--line);border-radius:11px;cursor:pointer;font-weight:700;
+    padding:9px 15px;font-size:14px;display:inline-flex;align-items:center;gap:7px;transition:.18s;
+    background:rgba(255,255,255,.03);color:var(--ink);text-decoration:none;}
+  .btn:hover{border-color:var(--cyan);box-shadow:0 0 16px rgba(0,242,234,.35);transform:translateY(-1px)}
+  .btn-cyan{background:linear-gradient(90deg,rgba(0,242,234,.18),rgba(0,242,234,.05));border-color:rgba(0,242,234,.5);color:#bffcf9}
+  .btn-cyan:hover{box-shadow:0 0 18px rgba(0,242,234,.5)}
+
+  /* ---- tabs ---- */
+  .tabs{display:flex;gap:7px;justify-content:center;max-width:640px;margin:0 auto 20px;
+    background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px;backdrop-filter:blur(12px)}
+  .tab{flex:1;text-align:center;padding:11px 10px;border-radius:10px;cursor:pointer;font-weight:700;
+    color:var(--muted);white-space:nowrap;transition:.18s;border:1px solid transparent}
+  .tab:hover{color:var(--ink);background:rgba(255,255,255,.04)}
+  .tab.active{color:#05060d;background:var(--grad);box-shadow:0 0 22px rgba(177,77,255,.45)}
+
+  /* ---- cards ---- */
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;overflow:hidden;
+    margin-bottom:20px;backdrop-filter:blur(14px);
+    box-shadow:0 0 0 1px rgba(255,255,255,.02),0 20px 50px -20px rgba(0,0,0,.8)}
+  .card-head{padding:15px 22px;font-weight:800;display:flex;align-items:center;gap:10px;font-size:16px;letter-spacing:.3px;
+    background:linear-gradient(90deg,rgba(0,242,234,.14),rgba(177,77,255,.12),rgba(255,46,126,.14));
+    border-bottom:1px solid var(--line);color:#eaf2ff;text-shadow:0 0 12px rgba(0,242,234,.3)}
+  .card-body{padding:22px}
+  .lead{color:#aeb6e0;line-height:1.65;margin:0 0 18px}
+  .lead b{color:#fff}
+
+  .field-label{display:flex;align-items:center;gap:8px;font-weight:700;margin:0 0 10px;color:#c6ccf0}
+  textarea,.inp{
+    width:100%;border:1px solid var(--line);border-radius:12px;padding:14px;outline:none;
+    background:rgba(5,7,16,.6);color:#d9e2ff;font-size:13px;line-height:1.55;transition:.18s;
+    font-family:ui-monospace,Consolas,monospace;
+  }
+  textarea{min-height:150px;resize:vertical}
+  .inp{font-family:ui-monospace,Consolas,monospace}
+  textarea:focus,.inp:focus{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(0,242,234,.18),0 0 24px rgba(0,242,234,.12)}
+  textarea::placeholder,.inp::placeholder{color:#5b6490}
+
+  .row2{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;margin-top:14px}
+  @media(max-width:640px){.row2{grid-template-columns:1fr}}
+
+  .pills{display:flex;gap:12px;justify-content:center;margin:18px 0;flex-wrap:wrap}
+  .pill{border-radius:30px;padding:10px 18px;font-weight:700;font-size:14px;display:inline-flex;align-items:center;gap:8px;cursor:pointer;user-select:none;transition:.18s}
+  .pill-mode{background:rgba(177,77,255,.1);border:1.5px solid var(--purple);color:#dcbbff;box-shadow:0 0 16px rgba(177,77,255,.25)}
+  .pill-mode:hover{box-shadow:0 0 24px rgba(177,77,255,.5)}
+  .pill-count{background:rgba(0,242,234,.1);border:1.5px solid var(--cyan);color:#aefcf8;box-shadow:0 0 16px rgba(0,242,234,.25)}
+  .pill-proxy{background:rgba(93,255,157,.08);border:1.5px solid var(--lime);color:#bfffd6;box-shadow:0 0 16px rgba(93,255,157,.2)}
+  .pill-proxy.off{opacity:.5;border-color:#3b4668;color:#8a93c2;box-shadow:none;background:rgba(255,255,255,.03)}
+
+  .btn-check{width:100%;border:none;border-radius:13px;padding:16px;font-weight:800;font-size:16px;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;gap:10px;color:#05060d;letter-spacing:.4px;
+    background:var(--grad);background-size:200% 100%;box-shadow:0 0 28px rgba(177,77,255,.45);transition:.25s;animation:flow 6s linear infinite}
+  @keyframes flow{to{background-position:200% 0}}
+  .btn-check:hover{box-shadow:0 0 40px rgba(0,242,234,.55);transform:translateY(-1px)}
+  .btn-check:disabled{filter:grayscale(.4) brightness(.8);cursor:not-allowed;animation:none}
+
+  /* ---- proxy box ---- */
+  .proxybox{margin-top:16px;border:1px dashed var(--line);border-radius:12px;padding:14px;background:rgba(5,7,16,.4)}
+  .proxybox .ph{display:flex;align-items:center;gap:10px;margin-bottom:0;cursor:pointer}
+  .proxybox .ph .sw{margin-left:auto}
+  .proxybox.open .pc{display:block;margin-top:14px}
+  .proxybox .pc{display:none}
+  .switch{width:44px;height:24px;border-radius:20px;background:#2a3356;position:relative;transition:.2s;border:1px solid var(--line)}
+  .switch.on{background:linear-gradient(90deg,var(--cyan),var(--lime));box-shadow:0 0 14px rgba(0,242,234,.5)}
+  .switch i{position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.2s}
+  .switch.on i{left:22px}
+  .proxygrid{display:grid;grid-template-columns:2fr 1fr;gap:10px}
+  @media(max-width:640px){.proxygrid{grid-template-columns:1fr}}
+  .hint{color:#6b74a0;font-size:12px;margin-top:8px}
+
+  /* ---- results ---- */
+  .acct{border-bottom:1px solid var(--line);padding:18px 22px}
+  .acct:last-child{border-bottom:none}
+  .acct-head{display:flex;align-items:center;gap:10px;cursor:pointer}
+  .acct-mail{display:flex;align-items:center;gap:8px;font-weight:800;color:var(--cyan);font-size:16px;text-shadow:0 0 12px rgba(0,242,234,.35)}
+  .badge{border-radius:20px;padding:3px 12px;font-size:12px;font-weight:700;border:1px solid transparent}
+  .badge-green{background:rgba(93,255,157,.12);color:var(--lime);border-color:rgba(93,255,157,.4);box-shadow:0 0 12px rgba(93,255,157,.2)}
+  .badge-purple{background:rgba(177,77,255,.14);color:#dcbbff;border-color:rgba(177,77,255,.4);box-shadow:0 0 12px rgba(177,77,255,.2)}
+  .badge-red{background:rgba(255,46,126,.14);color:#ff8fb8;border-color:rgba(255,46,126,.4);box-shadow:0 0 12px rgba(255,46,126,.2)}
+  .badge-gray{background:rgba(138,147,194,.12);color:#aeb6e0;border-color:rgba(138,147,194,.3)}
+  .spacer{flex:1}
+  .chev{color:#7580b0;transition:.2s;font-size:18px}
+  .acct.collapsed .chev{transform:rotate(-90deg)}
+  .acct.collapsed .acct-body{display:none}
+  .acct-err{color:#ff8fb8;background:rgba(255,46,126,.1);border:1px solid rgba(255,46,126,.3);border-radius:10px;padding:11px 13px;margin-top:12px;font-size:14px}
+
+  .tbl-wrap{margin-top:14px;overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th{text-align:left;color:#8a93c2;font-weight:700;padding:10px 14px;border-bottom:1px solid var(--line);white-space:nowrap;text-transform:uppercase;font-size:12px;letter-spacing:.5px}
+  td{padding:13px 14px;border-bottom:1px solid rgba(120,140,255,.08);vertical-align:middle}
+  tr:last-child td{border-bottom:none}
+  tbody tr:hover{background:rgba(0,242,234,.04)}
+  .subj{font-weight:700;color:#e7ecff;max-width:440px}
+  .from{color:#aeb6e0}
+  .time{color:#6b74a0;white-space:nowrap}
+  .code{color:var(--pink);font-weight:800;letter-spacing:1px;text-shadow:0 0 14px rgba(255,46,126,.5);font-family:ui-monospace,Consolas,monospace}
+  .code-na{color:#6b74a0;font-weight:700}
+  .copy{background:none;border:none;cursor:pointer;color:var(--cyan);margin-left:6px;font-size:14px;vertical-align:middle;filter:drop-shadow(0 0 6px rgba(0,242,234,.4))}
+  .btn-xem{background:rgba(0,242,234,.08);border:1px solid rgba(0,242,234,.4);color:var(--cyan);border-radius:9px;padding:6px 14px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:6px;font-size:13px;transition:.15s}
+  .btn-xem:hover{box-shadow:0 0 16px rgba(0,242,234,.4);background:rgba(0,242,234,.16)}
+
+  .empty{color:#6b74a0;text-align:center;padding:30px}
+
+  .spin{width:18px;height:18px;border:2.5px solid rgba(0,242,234,.25);border-top-color:var(--cyan);border-radius:50%;animation:sp .7s linear infinite;display:inline-block;vertical-align:middle}
+  @keyframes sp{to{transform:rotate(360deg)}}
+
+  /* ---- modal ---- */
+  .modal-bg{position:fixed;inset:0;background:rgba(3,4,10,.78);display:none;align-items:center;justify-content:center;z-index:50;padding:20px;backdrop-filter:blur(4px)}
+  .modal-bg.show{display:flex}
+  .modal{background:var(--bg1);border:1px solid var(--line);border-radius:16px;max-width:780px;width:100%;max-height:85vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 0 50px rgba(177,77,255,.3)}
+  .modal-head{padding:16px 20px;display:flex;align-items:center;justify-content:space-between;background:linear-gradient(90deg,rgba(0,242,234,.14),rgba(255,46,126,.14));border-bottom:1px solid var(--line)}
+  .modal-head b{font-size:16px;color:#fff}
+  .modal-close{background:rgba(255,255,255,.08);border:1px solid var(--line);color:#fff;width:32px;height:32px;border-radius:9px;cursor:pointer;font-size:15px}
+  .modal-close:hover{border-color:var(--pink);box-shadow:0 0 14px rgba(255,46,126,.4)}
+  .modal-meta{padding:14px 20px;border-bottom:1px solid var(--line);font-size:14px;color:#aeb6e0}
+  .modal-meta div{margin:3px 0}
+  .modal-body{padding:18px 20px;overflow:auto}
+  .modal-body iframe{width:100%;min-height:320px;border:1px solid var(--line);border-radius:10px;background:#fff}
+  .modal-body pre{white-space:pre-wrap;word-break:break-word;font-family:inherit;margin:0;line-height:1.6;color:#d9e2ff}
+
+  footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;
+    color:#6b74a0;font-size:13px;padding:22px;border-top:1px solid var(--line);margin-top:10px}
+  .foot-links{display:flex;gap:18px}
+  .foot-links span{cursor:pointer}
+  .foot-links span:hover{color:var(--cyan)}
+
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);
+    background:rgba(11,13,26,.95);border:1px solid var(--cyan);color:#eaf0ff;padding:12px 22px;border-radius:12px;
+    opacity:0;transition:.25s;z-index:60;font-size:14px;box-shadow:0 0 26px rgba(0,242,234,.4);backdrop-filter:blur(8px)}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .hidden{display:none}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand"><span class="ic">📨</span> ĐỌC HOTMAIL</div>
+  <div class="top-actions">
+    <button class="btn" onclick="toast('Ngôn ngữ: Tiếng Việt')">🌐 VI ▾</button>
+    <a class="btn btn-cyan" href="https://smail1s.com/api-docs" target="_blank" rel="noopener">📋 API Docs</a>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <div class="tabs">
+    <div class="tab active" data-tab="hotmail" onclick="switchTab('hotmail')">Đọc Hotmail</div>
+    <div class="tab" data-tab="gmailedu" onclick="switchTab('gmailedu')">Đọc Gmail Edu</div>
+    <div class="tab" data-tab="temp" onclick="switchTab('temp')">Email Temp</div>
+    <div class="tab" data-tab="tiktok" onclick="switchTab('tiktok')">CheckLive TikTok</div>
+  </div>
+
+  <!-- ===================== HOTMAIL ===================== -->
+  <div id="panel-hotmail">
+    <div class="card">
+      <div class="card-head">📧 Đọc Hotmail</div>
+      <div class="card-body">
+        <p class="lead"><b>Đọc Hotmail</b> miễn phí, nhanh chóng. Công cụ đọc mail Hotmail/Outlook/Gmail tự động lấy mã xác minh, hỗ trợ Oauth2 Imap/Pop3 và Graph API.</p>
+
+        <div class="field-label">☰ Danh sách tài khoản (mỗi tài khoản trên 1 dòng)</div>
+        <textarea id="accounts" placeholder="email|password|refresh_token|client_id&#10;email|password|refresh_token|client_id" oninput="updateCount()"></textarea>
+
+        <!-- proxy -->
+        <div class="proxybox" id="pbox-h">
+          <div class="ph" onclick="togProxy('h')">
+            <span>🛡️</span><b>Proxy</b><span class="hint" style="margin:0">— host:port:user:pass (tùy chọn)</span>
+            <div class="sw"><div class="switch" id="psw-h"><i></i></div></div>
+          </div>
+          <div class="pc">
+            <div class="proxygrid">
+              <input class="inp" id="proxy-h" placeholder="host:port:username:password  (hoặc host:port)">
+              <input class="inp" id="proxyType-h" placeholder="http / socks5" value="http">
+            </div>
+            <div class="hint">Bật để định tuyến toàn bộ request qua proxy. Nhiều proxy: mỗi dòng 1 cái sẽ xoay vòng theo tài khoản.</div>
+            <textarea id="proxyList-h" style="margin-top:10px;min-height:0;height:70px" placeholder="(tùy chọn) nhiều proxy — mỗi dòng 1 proxy để xoay vòng"></textarea>
+          </div>
+        </div>
+
+        <div class="pills">
+          <div class="pill pill-mode" id="modePill" onclick="cycleMode()" title="Bấm để đổi chế độ">🔑 <span id="modeLabel">OAuth2 - Graph/IMAP/POP3</span></div>
+          <div class="pill pill-count">📧 Số mail đã nhập: <span id="count">0</span></div>
+          <div class="pill pill-proxy off" id="proxyBadge">🛡️ Proxy: Tắt</div>
+        </div>
+
+        <button class="btn-check" id="btnCheck" onclick="checkHotmail()">📧 <span id="btnCheckTxt">Kiểm tra hộp thư</span></button>
+      </div>
+    </div>
+
+    <div class="card" id="resultCard" style="display:none">
+      <div class="card-head">☰ Kết quả kiểm tra</div>
+      <div class="card-body" style="padding:0"><div id="results"></div></div>
+    </div>
+  </div>
+
+  <!-- ===================== GMAIL EDU ===================== -->
+  <div id="panel-gmailedu" class="hidden">
+    <div class="card">
+      <div class="card-head">🎓 Đọc Gmail Edu</div>
+      <div class="card-body">
+        <p class="lead">Đọc hộp thư <b>Gmail Edu</b> (emailfake) — chỉ cần nhập địa chỉ email, mỗi email trên 1 dòng.</p>
+        <div class="field-label">☰ Danh sách email (mỗi email trên 1 dòng)</div>
+        <textarea id="eduAccounts" placeholder="name@school.edu&#10;name2@school.edu"></textarea>
+        <div style="height:14px"></div>
+        <button class="btn-check" id="btnEdu" onclick="checkEdu()">🎓 <span id="btnEduTxt">Kiểm tra hộp thư</span></button>
+      </div>
+    </div>
+    <div class="card" id="eduResultCard" style="display:none">
+      <div class="card-head">☰ Kết quả kiểm tra</div>
+      <div class="card-body" style="padding:0"><div id="eduResults"></div></div>
+    </div>
+  </div>
+
+  <!-- ===================== EMAIL TEMP ===================== -->
+  <div id="panel-temp" class="hidden">
+    <div class="card">
+      <div class="card-head">📪 Email Temp</div>
+      <div class="card-body">
+        <p class="lead">Tạo <b>email tạm thời</b> (sống 15 phút) và tự động chờ lấy mã OTP.</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+          <button class="btn btn-cyan" onclick="createTemp()">✨ Tạo email mới</button>
+          <div class="pill pill-count" style="cursor:default">📧 <span id="tempEmail">chưa có</span>
+            <button class="copy" onclick="copyText(document.getElementById('tempEmail').textContent)">⧉</button>
+          </div>
+          <button class="btn" onclick="refreshTempInbox()">🔄 Tải hộp thư</button>
+          <button class="btn" onclick="waitOtp()">⏳ Chờ OTP</button>
+        </div>
+        <div id="tempOtp" style="margin-top:16px"></div>
+      </div>
+    </div>
+    <div class="card" id="tempResultCard" style="display:none">
+      <div class="card-head">☰ Hộp thư</div>
+      <div class="card-body" style="padding:0"><div id="tempResults"></div></div>
+    </div>
+  </div>
+
+  <!-- ===================== TIKTOK ===================== -->
+  <div id="panel-tiktok" class="hidden">
+    <div class="card">
+      <div class="card-head">🎵 CheckLive TikTok</div>
+      <div class="card-body">
+        <p class="lead">Kiểm tra trạng thái <b>Live/Die</b> tài khoản TikTok. Nhập username, hoặc <code>user|password|email|pwd|refresh_token|client_id</code> — mỗi dòng 1 tài khoản.</p>
+        <div class="field-label">☰ Danh sách tài khoản</div>
+        <textarea id="ttAccounts" placeholder="username1&#10;username2"></textarea>
+
+        <!-- proxy (official) -->
+        <div class="proxybox" id="pbox-t">
+          <div class="ph" onclick="togProxy('t')">
+            <span>🛡️</span><b>Proxy</b><span class="hint" style="margin:0">— host:port:username:password</span>
+            <div class="sw"><div class="switch" id="psw-t"><i></i></div></div>
+          </div>
+          <div class="pc">
+            <input class="inp" id="proxy-t" placeholder="host:port:username:password">
+            <div class="hint">Theo API: bật <code>useProxy</code> và gửi <code>proxyKey</code> dạng host:port:username:password. Proxy xoay vòng theo tài khoản.</div>
+          </div>
+        </div>
+
+        <div style="height:14px"></div>
+        <button class="btn-check" id="btnTt" onclick="checkTiktok()">🎵 <span id="btnTtTxt">Kiểm tra Live</span></button>
+      </div>
+    </div>
+    <div class="card" id="ttResultCard" style="display:none">
+      <div class="card-head">☰ Kết quả</div>
+      <div class="card-body" style="padding:0"><div id="ttResults"></div></div>
+    </div>
+  </div>
+
+  <footer>
+    <div>🖂 © 2026 Dịch vụ đọc mail — Neon Edition.</div>
+    <div class="foot-links">
+      <span onclick="toast('Hỗ trợ: liên hệ quản trị')">🎧 Hỗ trợ</span>
+      <span onclick="toast('Trang bảo mật')">🛡 Bảo mật</span>
+      <span onclick="toast('Điều khoản sử dụng')">📄 Điều khoản</span>
+    </div>
+  </footer>
+</div>
+
+<!-- modal -->
+<div class="modal-bg" id="modalBg" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <div class="modal-head"><b id="mTitle">Chi tiết thư</b><button class="modal-close" onclick="closeModal()">✕</button></div>
+    <div class="modal-meta" id="mMeta"></div>
+    <div class="modal-body" id="mBody"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// Gọi backend cùng domain (Vercel serverless) -> không lỗi CORS, proxy chạy phía server
+const API = "";
+
+/* ---------- proxy state ---------- */
+const PROXY = {h:false, t:false};
+function togProxy(k){
+  PROXY[k]=!PROXY[k];
+  document.getElementById("pbox-"+k).classList.toggle("open",PROXY[k]);
+  document.getElementById("psw-"+k).classList.toggle("on",PROXY[k]);
+  if(k==="h"){
+    const b=document.getElementById("proxyBadge");
+    b.classList.toggle("off",!PROXY.h);
+    b.textContent = PROXY.h ? "🛡️ Proxy: Bật" : "🛡️ Proxy: Tắt";
+  }
+}
+function getProxyH(){
+  if(!PROXY.h) return null;
+  const list=document.getElementById("proxyList-h").value.split("\n").map(s=>s.trim()).filter(Boolean);
+  const single=document.getElementById("proxy-h").value.trim();
+  const type=document.getElementById("proxyType-h").value.trim()||"http";
+  const proxies = list.length? list : (single?[single]:[]);
+  if(!proxies.length) return null;
+  return {proxies, type};
+}
+function getProxyT(){
+  if(!PROXY.t) return null;
+  const v=document.getElementById("proxy-t").value.trim();
+  return v||null;
+}
+
+/* ---------- mode cycling ---------- */
+const MODES=[
+  {key:"graph",label:"OAuth2 - Graph/IMAP/POP3",badge:"Graph"},
+  {key:"oauth",label:"OAuth2 - IMAP",badge:"IMAP"},
+  {key:"pop3",label:"OAuth2 - POP3",badge:"POP3"},
+  {key:"roundcube",label:"Roundcube (IMAP)",badge:"Roundcube"}
+];
+let modeIdx=0;
+function cycleMode(){modeIdx=(modeIdx+1)%MODES.length;document.getElementById("modeLabel").textContent=MODES[modeIdx].label;}
+
+/* ---------- tabs ---------- */
+function switchTab(name){
+  document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("active",t.dataset.tab===name));
+  ["hotmail","gmailedu","temp","tiktok"].forEach(p=>document.getElementById("panel-"+p).classList.toggle("hidden",p!==name));
+}
+
+/* ---------- helpers ---------- */
+function updateCount(){
+  const n=document.getElementById("accounts").value.split("\n").map(s=>s.trim()).filter(Boolean).length;
+  document.getElementById("count").textContent=n;
+}
+function esc(s){return (s==null?"":String(s)).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function toast(m){const t=document.getElementById("toast");t.textContent=m;t.classList.add("show");clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove("show"),1900);}
+function copyText(t){if(!t||t==="chưa có")return;navigator.clipboard.writeText(t).then(()=>toast("Đã sao chép: "+t)).catch(()=>toast("Không sao chép được"));}
+async function postJSON(path,body){
+  const r=await fetch(API+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+  const txt=await r.text();let json;try{json=JSON.parse(txt);}catch(e){json={__raw:txt};}
+  return {ok:r.ok,status:r.status,json};
+}
+
+let MSG_STORE={};
+
+/* ===================== HOTMAIL ===================== */
+async function checkHotmail(){
+  const lines=document.getElementById("accounts").value.split("\n").map(s=>s.trim()).filter(Boolean);
+  if(!lines.length){toast("Vui lòng nhập ít nhất 1 tài khoản");return;}
+  const btn=document.getElementById("btnCheck"),txt=document.getElementById("btnCheckTxt");
+  const mode=MODES[modeIdx].key,modeBadge=MODES[modeIdx].badge;
+  btn.disabled=true;txt.innerHTML='<span class="spin"></span> Đang kiểm tra...';
+  document.getElementById("resultCard").style.display="block";
+  const box=document.getElementById("results");
+  box.innerHTML='<div class="empty"><span class="spin"></span><br><br>Đang kết nối máy chủ...</div>';
+
+  const body={mode,data:lines.join("\n")};
+  const px=getProxyH();
+  if(px){ body.proxy=px.proxies[0]; body.proxyList=px.proxies; body.proxyType=px.type; }
+
+  try{
+    const res=await postJSON("/api/get_messages",body);
+    const arr=(res.json&&res.json.data)?res.json.data:[];
+    box.innerHTML = arr.length ? arr.map((a,i)=>renderAccount(a,i,modeBadge)).join("")
+      : '<div class="empty">Không có dữ liệu trả về.'+(res.json.__raw?'<br><small>'+esc(res.json.__raw).slice(0,300)+'</small>':'')+'</div>';
+  }catch(e){
+    box.innerHTML='<div class="acct"><div class="acct-err">⚠ Lỗi gọi API: '+esc(e.message)
+      +'<br><small>Nếu chạy file cục bộ, trình duyệt có thể chặn CORS. Hãy đặt trang trên cùng domain smail1s.com hoặc dùng proxy/backend trung gian.</small></div></div>';
+  }finally{btn.disabled=false;txt.textContent="Kiểm tra hộp thư";}
+}
+
+function renderAccount(a,i,modeBadge){
+  const msgs=a.messages||[];const mail=a.email||"(không rõ)";
+  let head='<div class="acct-head" onclick="this.parentNode.classList.toggle(\'collapsed\')">'
+    +'<div class="acct-mail">📧 '+esc(mail)+'</div><div class="spacer"></div>';
+  if(a.error){head+='<span class="badge badge-red">Lỗi</span>';}
+  else{head+='<span class="badge badge-green">'+esc(a.mailSource||modeBadge)+'</span><span class="badge badge-purple">'+msgs.length+' thư</span>';}
+  head+='<span class="chev">⌄</span></div>';
+
+  let body='<div class="acct-body">';
+  if(a.error){body+='<div class="acct-err">⚠ '+esc(a.error)+'</div>';}
+  else if(!msgs.length){body+='<div class="empty">Hộp thư trống.</div>';}
+  else{
+    body+='<div class="tbl-wrap"><table><thead><tr><th>Tiêu đề</th><th>Gửi từ</th><th>Mã</th><th>Thời gian</th><th>Hành động</th></tr></thead><tbody>';
+    msgs.forEach((m,j)=>{
+      const id="h"+i+"_"+j;MSG_STORE[id]=Object.assign({__email:mail},m);
+      const code=m.code?'<span class="code">'+esc(m.code)+'</span><button class="copy" onclick="copyText(\''+esc(m.code)+'\')">⧉</button>':'<span class="code-na">N/A</span>';
+      body+='<tr><td class="subj">'+esc(m.subject||"(không tiêu đề)")+'</td><td class="from">'+esc(m.from||"")+'</td><td>'+code
+        +'</td><td class="time">'+esc(m.date||"")+'</td><td><button class="btn-xem" onclick="viewMsg(\''+id+'\')">👁 Xem</button></td></tr>';
+    });
+    body+='</tbody></table></div>';
+  }
+  body+='</div>';
+  return '<div class="acct">'+head+body+'</div>';
+}
+
+function viewMsg(id){
+  const m=MSG_STORE[id];if(!m)return;
+  document.getElementById("mTitle").textContent=m.subject||"Chi tiết thư";
+  document.getElementById("mMeta").innerHTML='<div><b>Gửi từ:</b> '+esc(m.from||"")+'</div><div><b>Thời gian:</b> '+esc(m.date||"")+'</div>'+(m.code?'<div><b>Mã:</b> <span class="code">'+esc(m.code)+'</span></div>':'');
+  const bodyEl=document.getElementById("mBody");
+  const content=m.message||m.body||m.html||m.text||"(không có nội dung)";
+  if(typeof content==="string"&&content.trim().startsWith("<")){bodyEl.innerHTML='<iframe sandbox></iframe>';bodyEl.querySelector("iframe").srcdoc=content;}
+  else{bodyEl.innerHTML='<pre>'+esc(content)+'</pre>';}
+  document.getElementById("modalBg").classList.add("show");
+}
+function closeModal(){document.getElementById("modalBg").classList.remove("show");}
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal();});
+
+/* ===================== GMAIL EDU ===================== */
+async function checkEdu(){
+  const lines=document.getElementById("eduAccounts").value.split("\n").map(s=>s.trim()).filter(Boolean);
+  if(!lines.length){toast("Nhập ít nhất 1 email");return;}
+  const btn=document.getElementById("btnEdu"),txt=document.getElementById("btnEduTxt");
+  btn.disabled=true;txt.innerHTML='<span class="spin"></span> Đang kiểm tra...';
+  document.getElementById("eduResultCard").style.display="block";
+  const box=document.getElementById("eduResults");box.innerHTML='<div class="empty"><span class="spin"></span></div>';
+  try{
+    const res=await postJSON("/api/get_messages",{mode:"emailfake",data:lines.join("\n")});
+    const arr=(res.json&&res.json.data)?res.json.data:[];
+    box.innerHTML=arr.length?arr.map((a,i)=>renderAccount(a,"e"+i,"emailfake")).join(""):'<div class="empty">Không có dữ liệu.</div>';
+  }catch(e){box.innerHTML='<div class="acct"><div class="acct-err">⚠ Lỗi: '+esc(e.message)+'</div></div>';}
+  finally{btn.disabled=false;txt.textContent="Kiểm tra hộp thư";}
+}
+
+/* ===================== EMAIL TEMP ===================== */
+let TEMP_EMAIL="";
+async function createTemp(){
+  try{
+    const res=await postJSON("/api/temp-create",{});
+    if(res.json&&res.json.email){TEMP_EMAIL=res.json.email;document.getElementById("tempEmail").textContent=TEMP_EMAIL;toast("Đã tạo: "+TEMP_EMAIL);refreshTempInbox();}
+    else toast("Không tạo được email");
+  }catch(e){toast("Lỗi: "+e.message);}
+}
+async function refreshTempInbox(){
+  if(!TEMP_EMAIL){toast("Hãy tạo email trước");return;}
+  document.getElementById("tempResultCard").style.display="block";
+  const box=document.getElementById("tempResults");box.innerHTML='<div class="empty"><span class="spin"></span></div>';
+  try{
+    const res=await postJSON("/api/temp-inbox",{email:TEMP_EMAIL});
+    const msgs=(res.json&&res.json.messages)?res.json.messages:[];
+    box.innerHTML=renderAccount({email:TEMP_EMAIL,mailSource:"temp",messages:msgs.map(m=>({uid:m.uid,from:m.from,subject:m.subject,date:m.date,message:m.preview,code:m.code}))},"t","temp");
+  }catch(e){box.innerHTML='<div class="acct"><div class="acct-err">⚠ Lỗi: '+esc(e.message)+'</div></div>';}
+}
+async function waitOtp(){
+  if(!TEMP_EMAIL){toast("Hãy tạo email trước");return;}
+  const el=document.getElementById("tempOtp");el.innerHTML='<span class="spin"></span> Đang chờ OTP (tối đa 60s)...';
+  try{
+    const r=await fetch(API+"/api/temp-otp?email="+encodeURIComponent(TEMP_EMAIL));
+    const otp=(await r.text()).trim();
+    el.innerHTML=otp?'OTP: <span class="code" style="font-size:22px">'+esc(otp)+'</span> <button class="copy" onclick="copyText(\''+esc(otp)+'\')">⧉</button>':'<span class="code-na">Chưa nhận được OTP</span>';
+  }catch(e){el.innerHTML='<span class="acct-err">⚠ '+esc(e.message)+'</span>';}
+}
+
+/* ===================== TIKTOK ===================== */
+async function checkTiktok(){
+  const lines=document.getElementById("ttAccounts").value.split("\n").map(s=>s.trim()).filter(Boolean);
+  if(!lines.length){toast("Nhập ít nhất 1 tài khoản");return;}
+  const btn=document.getElementById("btnTt"),txt=document.getElementById("btnTtTxt");
+  btn.disabled=true;txt.innerHTML='<span class="spin"></span> Đang kiểm tra...';
+  document.getElementById("ttResultCard").style.display="block";
+  const box=document.getElementById("ttResults");
+  box.innerHTML='<div class="acct"><div class="tbl-wrap"><table><thead><tr><th>Tài khoản</th><th>Trạng thái</th><th>Ghi chú</th></tr></thead><tbody id="ttBody"></tbody></table></div></div>';
+  const tb=document.getElementById("ttBody");
+  const proxyKey=getProxyT();
+  for(const line of lines){
+    const tr=document.createElement("tr");
+    tr.innerHTML='<td class="subj">'+esc(line)+'</td><td><span class="spin"></span></td><td></td>';
+    tb.appendChild(tr);
+    try{
+      const body={line};
+      if(proxyKey){body.useProxy=true;body.proxyKey=proxyKey;}
+      const res=await postJSON("/api/check-tiktok",body);
+      const j=res.json||{};const st=(j.status||"unknown").toLowerCase();
+      const badge=st==="live"?'<span class="badge badge-green">LIVE</span>':st==="die"?'<span class="badge badge-red">DIE</span>':'<span class="badge badge-gray">UNKNOWN</span>';
+      tr.children[1].innerHTML=badge;tr.children[2].textContent=j.message||"";
+    }catch(e){tr.children[1].innerHTML='<span class="badge badge-red">Lỗi</span>';tr.children[2].textContent=e.message;}
+  }
+  btn.disabled=false;txt.textContent="Kiểm tra Live";
+}
+
+updateCount();
+</script>
+</body>
+</html>

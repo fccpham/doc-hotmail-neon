@@ -1,0 +1,10 @@
+{
+  "name": "doc-hotmail-neon",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Doc Hotmail / Gmail Edu / Email Temp / CheckLive TikTok - Neon UI with proxy backend",
+  "dependencies": {
+    "https-proxy-agent": "^7.0.6",
+    "socks-proxy-agent": "^8.0.5"
+  }
+}
