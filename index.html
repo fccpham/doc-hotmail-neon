@@ -188,13 +188,6 @@
 
 <div class="wrap">
 
-  <div class="tabs">
-    <div class="tab active" data-tab="hotmail" onclick="switchTab('hotmail')">Đọc Hotmail</div>
-    <div class="tab" data-tab="gmailedu" onclick="switchTab('gmailedu')">Đọc Gmail Edu</div>
-    <div class="tab" data-tab="temp" onclick="switchTab('temp')">Email Temp</div>
-    <div class="tab" data-tab="tiktok" onclick="switchTab('tiktok')">CheckLive TikTok</div>
-  </div>
-
   <!-- ===================== HOTMAIL ===================== -->
   <div id="panel-hotmail">
     <div class="card">
@@ -234,78 +227,6 @@
     <div class="card" id="resultCard" style="display:none">
       <div class="card-head">☰ Kết quả kiểm tra</div>
       <div class="card-body" style="padding:0"><div id="results"></div></div>
-    </div>
-  </div>
-
-  <!-- ===================== GMAIL EDU ===================== -->
-  <div id="panel-gmailedu" class="hidden">
-    <div class="card">
-      <div class="card-head">🎓 Đọc Gmail Edu</div>
-      <div class="card-body">
-        <p class="lead">Đọc hộp thư <b>Gmail Edu</b> (emailfake) — chỉ cần nhập địa chỉ email, mỗi email trên 1 dòng.</p>
-        <div class="field-label">☰ Danh sách email (mỗi email trên 1 dòng)</div>
-        <textarea id="eduAccounts" placeholder="name@school.edu&#10;name2@school.edu"></textarea>
-        <div style="height:14px"></div>
-        <button class="btn-check" id="btnEdu" onclick="checkEdu()">🎓 <span id="btnEduTxt">Kiểm tra hộp thư</span></button>
-      </div>
-    </div>
-    <div class="card" id="eduResultCard" style="display:none">
-      <div class="card-head">☰ Kết quả kiểm tra</div>
-      <div class="card-body" style="padding:0"><div id="eduResults"></div></div>
-    </div>
-  </div>
-
-  <!-- ===================== EMAIL TEMP ===================== -->
-  <div id="panel-temp" class="hidden">
-    <div class="card">
-      <div class="card-head">📪 Email Temp</div>
-      <div class="card-body">
-        <p class="lead">Tạo <b>email tạm thời</b> (sống 15 phút) và tự động chờ lấy mã OTP.</p>
-        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
-          <button class="btn btn-cyan" onclick="createTemp()">✨ Tạo email mới</button>
-          <div class="pill pill-count" style="cursor:default">📧 <span id="tempEmail">chưa có</span>
-            <button class="copy" onclick="copyText(document.getElementById('tempEmail').textContent)">⧉</button>
-          </div>
-          <button class="btn" onclick="refreshTempInbox()">🔄 Tải hộp thư</button>
-          <button class="btn" onclick="waitOtp()">⏳ Chờ OTP</button>
-        </div>
-        <div id="tempOtp" style="margin-top:16px"></div>
-      </div>
-    </div>
-    <div class="card" id="tempResultCard" style="display:none">
-      <div class="card-head">☰ Hộp thư</div>
-      <div class="card-body" style="padding:0"><div id="tempResults"></div></div>
-    </div>
-  </div>
-
-  <!-- ===================== TIKTOK ===================== -->
-  <div id="panel-tiktok" class="hidden">
-    <div class="card">
-      <div class="card-head">🎵 CheckLive TikTok</div>
-      <div class="card-body">
-        <p class="lead">Kiểm tra trạng thái <b>Live/Die</b> tài khoản TikTok. Nhập username, hoặc <code>user|password|email|pwd|refresh_token|client_id</code> — mỗi dòng 1 tài khoản.</p>
-        <div class="field-label">☰ Danh sách tài khoản</div>
-        <textarea id="ttAccounts" placeholder="username1&#10;username2"></textarea>
-
-        <!-- proxy (official) -->
-        <div class="proxybox" id="pbox-t">
-          <div class="ph" onclick="togProxy('t')">
-            <span>🛡️</span><b>Proxy</b><span class="hint" style="margin:0">— host:port:username:password</span>
-            <div class="sw"><div class="switch" id="psw-t"><i></i></div></div>
-          </div>
-          <div class="pc">
-            <input class="inp" id="proxy-t" placeholder="host:port:username:password">
-            <div class="hint">Theo API: bật <code>useProxy</code> và gửi <code>proxyKey</code> dạng host:port:username:password. Proxy xoay vòng theo tài khoản.</div>
-          </div>
-        </div>
-
-        <div style="height:14px"></div>
-        <button class="btn-check" id="btnTt" onclick="checkTiktok()">🎵 <span id="btnTtTxt">Kiểm tra Live</span></button>
-      </div>
-    </div>
-    <div class="card" id="ttResultCard" style="display:none">
-      <div class="card-head">☰ Kết quả</div>
-      <div class="card-body" style="padding:0"><div id="ttResults"></div></div>
     </div>
   </div>
 
